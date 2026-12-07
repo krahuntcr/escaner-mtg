@@ -1,9 +1,9 @@
 // Service worker: guarda la app, el lector de texto y la base de datos para usarlos sin internet.
-const SHELL = 'shell-v1';
+const SHELL = 'shell-v2';
 const DATA = 'data-v1';
 const IMGS = 'imgs-v1';
 const FILES = [
-  './', 'index.html', 'app.css', 'app.js', 'glossary.js', 'synergy.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'app.js', 'glossary.js', 'synergy.js', 'coach.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js',
   'vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 'vendor/tesseract/tesseract-core-lstm.wasm.js',

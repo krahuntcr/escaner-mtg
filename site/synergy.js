@@ -139,5 +139,5 @@
     return grupos;
   }
 
-  window.Sinergias = { sinergias, prep };
+  window.Sinergias = { sinergias, prep, TEMAS };
 })();

@@ -190,6 +190,7 @@ function route() {
   const h = decodeURIComponent(location.hash.slice(1) || 'scan');
   const [r, ...rest] = h.split('/'); const arg = rest.join('/');
   window.scrollTo(0, 0);
+  if (window.Coach && window.Coach.route(r, arg)) return;
   if (r === 'card') return cardView(arg);
   if (r === 'syn') return synView(arg);
   if (r === 'deck') return deckView(arg);
@@ -285,11 +286,12 @@ function cardView(n) {
         <p class="tx" id="tx">${textHTML(hasEs ? c.xe : c.x) || '<i>Sin texto de reglas.</i>'}</p>
         ${hasEs ? '<div class="tg"><button aria-pressed="true" data-l="es">Español</button><button aria-pressed="false" data-l="en">Inglés (Oracle oficial)</button></div>' : ''}</div>
       ${tips.length ? `<div class="tips">${tips.join('')}</div>` : '<p class="meta">Esta carta no tiene palabras clave.</p>'}
-      <div class="acts"><a class="btn" href="#syn/${encodeURIComponent(c.n)}">Ver sinergias</a>${online() ? `<a class="btn ghost" href="${esc(scryfall(c.n))}">Scryfall</a>` : ''}</div>
+      <div class="acts"><a class="btn" href="#syn/${encodeURIComponent(c.n)}">Ver sinergias</a>${online() ? `<a class="btn ghost" href="${esc(scryfall(c.n))}">Scryfall</a>` : ''}</div>${window.Coach.addToDeckHTML(c.n)}
     </div></div>
     <section class="sec"><h2>Viene en ${dk.length ? dk.length + ' precon' + (dk.length > 1 ? 's' : '') : 'ningún precon'}</h2>
       <div class="list">${dk.slice(0, 40).map((i) => deckRow(DB.decks[i])).join('')}</div></section>`;
   $('#pic').addEventListener('click', () => go('#syn/' + encodeURIComponent(c.n)));
+  window.Coach.bindAddToDeck(c.n);
   view.querySelectorAll('.tg button').forEach((b) => b.addEventListener('click', () => {
     const es = b.dataset.l === 'es';
     view.querySelectorAll('.tg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -334,7 +336,7 @@ function preconsView() {
   setTop('Mazos precon', false); tab('precons');
   const tipos = [...new Set(DB.decks.map((d) => d.t))].sort((a, b) => DB.decks.filter((d) => d.t === b).length - DB.decks.filter((d) => d.t === a).length);
   if (pf.t && !tipos.includes(pf.t)) pf.t = '';
-  view.innerHTML = `<div class="filters"><input id="pq" type="search" placeholder="Buscar mazo, edición o comandante" value="${esc(pf.q)}"><select id="pt"><option value="">Todos los tipos</option>${tipos.map((t) => `<option value="${esc(t)}"${t === pf.t ? ' selected' : ''}>${esc(tipoES(t))}</option>`).join('')}</select></div><p class="meta" id="pn" style="margin:0 0 10px"></p><div class="list" id="pl"></div><div class="acts" id="pm"></div>`;
+  view.innerHTML = window.Coach.segHTML('p') + `<div class="filters"><input id="pq" type="search" placeholder="Buscar mazo, edición o comandante" value="${esc(pf.q)}"><select id="pt"><option value="">Todos los tipos</option>${tipos.map((t) => `<option value="${esc(t)}"${t === pf.t ? ' selected' : ''}>${esc(tipoES(t))}</option>`).join('')}</select></div><p class="meta" id="pn" style="margin:0 0 10px"></p><div class="list" id="pl"></div><div class="acts" id="pm"></div>`;
   let lim = 80;
   const run = () => {
     const k = norm(pf.q);
@@ -369,12 +371,13 @@ function deckView(id) {
   const rowC = ([n, q, c]) => `<a class="row" href="#card/${encodeURIComponent(c ? c.n : n)}"><span class="q">${q}</span><b>${esc(n)}</b><span class="mana">${c ? manaHTML(c.m) : ''}</span></a>`;
   const order = 'WUBRG';
   view.innerHTML = `<h2>${esc(d.n)}</h2>
+    <div class="acts" style="margin:10px 0 4px"><a class="btn" href="#coach/p:${encodeURIComponent(d.id)}">Cómo se juega y mejoras</a></div>
     <div class="deckhead"><span>${esc(tipoES(d.t))}</span><span>${esc(d.s)}</span><span>${esc(d.d)}</span><span>${deckCount(d)} cartas</span><span class="mana">${manaHTML([...ci].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((x) => '{' + x + '}').join(''))}</span></div>
     ${d.cmd ? `<div class="dl"><h3>Comandante</h3><div class="list">${d.cmd.map(([n, q]) => rowC([n, q, look(n)])).join('')}</div></div>` : ''}
     <div class="dl"><h3>Curva de maná</h3><div class="curve">${curve.map((v, i) => `<div><b>${v || ''}</b><i style="height:${(v / max) * 80}%"></i>${i === 7 ? '7+' : i}</div>`).join('')}</div></div>
     <div class="dl">${groups.filter((g) => g[1].length).map(([l, a]) => `<h3>${l} (${a.reduce((s, x) => s + x[1], 0)})</h3><div class="list">${a.map(rowC).join('')}</div>`).join('')}</div>
     ${d.side && d.side.length ? `<div class="dl"><h3>Banquillo</h3><div class="list">${d.side.map(([n, q]) => rowC([n, q, look(n)])).join('')}</div></div>` : ''}
-    <div class="acts"><button id="copy">Copiar lista</button></div>`;
+    <div class="acts"><a class="btn" href="#coach/p:${encodeURIComponent(d.id)}">Cómo se juega y mejoras</a><button class="ghost" id="copy">Copiar lista</button><a class="btn ghost" href="#newdeck/p:${encodeURIComponent(d.id)}">Copiar a mis mazos</a></div>`;
   $('#copy').addEventListener('click', async () => {
     const t = [...(d.cmd || []).map(([n, q]) => `${q} ${n} *CMDR*`), ...d.main.map(([n, q]) => `${q} ${n}`)].join('\n');
     try { await navigator.clipboard.writeText(t); toast('Lista copiada'); } catch (e) { toast('No se pudo copiar'); }
@@ -382,6 +385,7 @@ function deckView(id) {
 }
 
 // ================= Inicio =================
+window.App = { DB, esc, manaHTML, textHTML, store, view, setTop, tab, go, search, fuzzy, toast };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadDB().then(route).catch((e) => {
